@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
+import { mapDatabaseError } from '../utils/dbError.js';
 
 describe('API Integration Tests', () => {
   const app = createApp();
@@ -24,5 +25,17 @@ describe('API Integration Tests', () => {
     const res = await request(app).get('/non-existent-route');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('maps missing schema table PGRST205 to 503 DATABASE_SCHEMA_NOT_INITIALIZED', () => {
+    const err = mapDatabaseError(
+      {
+        code: 'PGRST205',
+        message: "Could not find the table 'public.applications' in the schema cache",
+      },
+      'listApplications'
+    );
+    expect(err.statusCode).toBe(503);
+    expect(err.code).toBe('DATABASE_SCHEMA_NOT_INITIALIZED');
   });
 });

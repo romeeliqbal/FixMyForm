@@ -4,6 +4,7 @@ import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { getSupabaseUserClient } from '../config/supabase.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { assertApplicationOwnership } from '../utils/ownership.js';
+import { mapDatabaseError } from '../utils/dbError.js';
 import { deleteFromPrivateStorage } from '../services/storage/storageService.js';
 
 export async function createApplication(
@@ -27,8 +28,11 @@ export async function createApplication(
       .select()
       .single();
 
-    if (error || !data) {
-      throw new AppError(500, 'DB_ERROR', error?.message ?? 'Failed to create application.');
+    if (error) {
+      throw mapDatabaseError(error, 'createApplication');
+    }
+    if (!data) {
+      throw new AppError(500, 'DB_ERROR', 'Failed to create application.');
     }
 
     res.status(201).json({ application: data });
@@ -51,7 +55,7 @@ export async function listApplications(
       .order('updated_at', { ascending: false });
 
     if (error) {
-      throw new AppError(500, 'DB_ERROR', error.message);
+      throw mapDatabaseError(error, 'listApplications');
     }
 
     res.json({ applications: data ?? [] });
@@ -67,7 +71,11 @@ export async function getApplication(
 ): Promise<void> {
   try {
     const applicationId = String(req.params.id);
-    const application = await assertApplicationOwnership(applicationId, req.user!.id);
+    const application = await assertApplicationOwnership(
+      applicationId,
+      req.user!.id,
+      req.accessToken
+    );
     const supabase = getSupabaseUserClient(req.accessToken!);
 
     const [{ data: documents }, { data: latestJob }] = await Promise.all([
@@ -102,7 +110,7 @@ export async function deleteApplication(
 ): Promise<void> {
   try {
     const applicationId = String(req.params.id);
-    await assertApplicationOwnership(applicationId, req.user!.id);
+    await assertApplicationOwnership(applicationId, req.user!.id, req.accessToken);
     const supabase = getSupabaseUserClient(req.accessToken!);
 
     // Clean up stored documents and exports before deleting application row
@@ -125,7 +133,7 @@ export async function deleteApplication(
       .eq('user_id', req.user!.id);
 
     if (error) {
-      throw new AppError(500, 'DB_ERROR', error.message);
+      throw mapDatabaseError(error, 'deleteApplication');
     }
 
     res.json({ deleted: true });
