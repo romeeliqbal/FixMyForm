@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../app.js';
+
+describe('API Integration Tests', () => {
+  const app = createApp();
+
+  it('GET /api/health returns service status without exposing secrets', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.service).toBe('fixmyform-api');
+    expect(JSON.stringify(res.body)).not.toContain('GEMINI_API_KEY');
+    expect(JSON.stringify(res.body)).not.toContain('AQ.Ab8RN6');
+  });
+
+  it('protects /api/applications without Bearer token', async () => {
+    const res = await request(app).get('/api/applications');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('returns 404 JSON for unknown routes', async () => {
+    const res = await request(app).get('/non-existent-route');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+});

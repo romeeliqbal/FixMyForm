@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fixmyform-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build -w shared && npm run build -w server
+    startCommand: npm run start -w server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: SUPABASE_STORAGE_BUCKET
+        value: fixmyform-documents
+      - key: MAX_FILE_SIZE_MB
+        value: "15"

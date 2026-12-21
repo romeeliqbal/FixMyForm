@@ -1,0 +1,4 @@
+-- Seed file for FixMyForm
+-- Note: Users are managed by Supabase Auth (auth.users).
+-- No synthetic user records are pre-seeded so authentication stays real and secure.
+-- You can register a user via the FixMyForm signup page or Supabase Auth dashboard.
