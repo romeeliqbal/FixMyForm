@@ -31,6 +31,21 @@ describe('Gemini error mapping', () => {
   it('maps API key errors as non-retryable', () => {
     const mapped = mapGeminiError(new Error('API_KEY_INVALID'));
     expect(mapped.code).toBe('GEMINI_AUTH_ERROR');
+    expect(mapped.statusCode).toBe(401);
+    expect(mapped.isRetryable).toBe(false);
+  });
+
+  it('maps 403 free-tier access denied errors', () => {
+    const mapped = mapGeminiError(new Error('403 PERMISSION_DENIED: Free tier not enabled'));
+    expect(mapped.code).toBe('GEMINI_ACCESS_DENIED');
+    expect(mapped.statusCode).toBe(403);
+    expect(mapped.isRetryable).toBe(false);
+  });
+
+  it('maps 404 model not found errors', () => {
+    const mapped = mapGeminiError(new Error('404 NOT_FOUND: models/gemini-3.5-flash-lite is not found'));
+    expect(mapped.code).toBe('GEMINI_MODEL_UNAVAILABLE');
+    expect(mapped.statusCode).toBe(502);
     expect(mapped.isRetryable).toBe(false);
   });
 });

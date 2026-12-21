@@ -2,19 +2,37 @@ export class GeminiServiceError extends Error {
   public readonly statusCode: number;
   public readonly code: string;
   public readonly isRetryable: boolean;
+  public readonly upstreamCode?: string;
 
   constructor(
     message: string,
     code: string,
     statusCode = 502,
-    isRetryable = false
+    isRetryable = false,
+    upstreamCode?: string
   ) {
     super(message);
     this.name = 'GeminiServiceError';
     this.code = code;
     this.statusCode = statusCode;
     this.isRetryable = isRetryable;
+    this.upstreamCode = upstreamCode;
   }
+}
+
+function sanitizeMessage(msg: string): string {
+  return msg
+    .replace(/AQ\.[A-Za-z0-9_-]+/g, '[REDACTED_KEY]')
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_KEY]')
+    .slice(0, 300);
+}
+
+function extractStatusCode(err: unknown): number | undefined {
+  if (typeof err === 'object' && err !== null) {
+    if ('status' in err && typeof err.status === 'number') return err.status;
+    if ('statusCode' in err && typeof err.statusCode === 'number') return err.statusCode;
+  }
+  return undefined;
 }
 
 export function mapGeminiError(err: unknown): GeminiServiceError {
@@ -23,41 +41,80 @@ export function mapGeminiError(err: unknown): GeminiServiceError {
   }
 
   const rawMessage = err instanceof Error ? err.message : String(err);
+  const safeMsg = sanitizeMessage(rawMessage);
   const lower = rawMessage.toLowerCase();
+  const httpStatus = extractStatusCode(err);
 
-  if (lower.includes('api_key') || lower.includes('api key') || lower.includes('unauthorized') || lower.includes('401')) {
+  // Invalid API key (401 or explicit API key error)
+  if (
+    httpStatus === 401 ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('invalid api key') ||
+    lower.includes('unauthorized')
+  ) {
     return new GeminiServiceError(
-      'Gemini API authentication failed. Please check the backend GEMINI_API_KEY configuration.',
+      'Gemini API authentication failed (401). Please verify GEMINI_API_KEY in server/.env.',
       'GEMINI_AUTH_ERROR',
-      502,
-      false
+      401,
+      false,
+      '401'
     );
   }
 
-  if (lower.includes('quota') || lower.includes('resource_exhausted')) {
+  // Free-tier access denied / permission denied (403)
+  if (
+    httpStatus === 403 ||
+    lower.includes('403') ||
+    lower.includes('permission_denied') ||
+    lower.includes('permission denied') ||
+    lower.includes('free tier') ||
+    lower.includes('billing')
+  ) {
     return new GeminiServiceError(
-      'Gemini API quota has been reached. Please try again later or check your API quota.',
-      'GEMINI_QUOTA_EXCEEDED',
-      429,
-      false
+      `Gemini API access denied (403): ${safeMsg}`,
+      'GEMINI_ACCESS_DENIED',
+      403,
+      false,
+      '403'
     );
   }
 
-  if (lower.includes('429') || lower.includes('rate limit') || lower.includes('too many requests')) {
+  // Model not found or unavailable (404)
+  if (
+    httpStatus === 404 ||
+    lower.includes('404') ||
+    lower.includes('not_found') ||
+    (lower.includes('model') &&
+      (lower.includes('not found') ||
+        lower.includes('not supported') ||
+        lower.includes('unavailable')))
+  ) {
     return new GeminiServiceError(
-      'The AI service is currently busy. Please wait a moment and try again.',
-      'GEMINI_RATE_LIMITED',
-      429,
-      true
-    );
-  }
-
-  if (lower.includes('not found') || lower.includes('model') && lower.includes('unavailable')) {
-    return new GeminiServiceError(
-      'The configured Gemini model is unavailable. Please verify GEMINI_MODEL in server configuration.',
+      `Configured Gemini model is not found or unavailable: ${safeMsg}`,
       'GEMINI_MODEL_UNAVAILABLE',
       502,
-      false
+      false,
+      '404'
+    );
+  }
+
+  // Rate limit exceeded / Quota (429)
+  if (
+    httpStatus === 429 ||
+    lower.includes('429') ||
+    lower.includes('rate limit') ||
+    lower.includes('too many requests') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('quota')
+  ) {
+    const isHardQuota = lower.includes('quota') && !lower.includes('rate');
+    return new GeminiServiceError(
+      `Gemini API rate limit or quota exceeded (429): ${safeMsg}`,
+      isHardQuota ? 'GEMINI_QUOTA_EXCEEDED' : 'GEMINI_RATE_LIMITED',
+      429,
+      !isHardQuota,
+      '429'
     );
   }
 
@@ -89,7 +146,7 @@ export function mapGeminiError(err: unknown): GeminiServiceError {
   }
 
   return new GeminiServiceError(
-    'Document analysis failed due to an AI service error. Please try again.',
+    `Document analysis failed due to a Gemini API error: ${safeMsg}`,
     'GEMINI_ERROR',
     502,
     false

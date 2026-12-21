@@ -39,5 +39,16 @@ export function mapDatabaseError(
     );
   }
 
+  if (
+    error.code === '42501' ||
+    error.message.toLowerCase().includes('permission denied')
+  ) {
+    return new AppError(
+      503,
+      'DATABASE_PERMISSIONS_MISSING',
+      'Database role privileges are missing. Run supabase/migrations/002_grant_table_privileges.sql in your Supabase SQL Editor.'
+    );
+  }
+
   return new AppError(500, 'DB_ERROR', error.message || 'Database operation failed.');
 }
