@@ -4,10 +4,8 @@ import {
   ArrowRight,
   CheckCircle2,
   HelpCircle,
-  Languages,
   Sparkles,
 } from 'lucide-react';
-import { LANGUAGE_LABELS, type SupportedLanguage } from '@fixmyform/shared';
 import { apiRequest } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +17,6 @@ import { toast } from 'sonner';
 interface GuidedAssistantProps {
   applicationId: string;
   fields: WorkspaceField[];
-  initialLanguage?: SupportedLanguage;
   onAnswerSaved: (fieldId: string, answerValue: string | null) => Promise<void>;
   onActivePageChange?: (page: number) => void;
   onGoToReview: () => void;
@@ -27,13 +24,11 @@ interface GuidedAssistantProps {
 
 export function GuidedAssistant({
   fields,
-  initialLanguage = 'en',
   onAnswerSaved,
   onActivePageChange,
   onGoToReview,
 }: GuidedAssistantProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [language, setLanguage] = useState<SupportedLanguage>(initialLanguage);
   const [draftValue, setDraftValue] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [extraExplanation, setExtraExplanation] = useState<{
@@ -66,8 +61,7 @@ export function GuidedAssistant({
     (f) => f.answer && f.answer.trim().length > 0
   ).length;
   const progressPct = Math.round((answeredCount / fields.length) * 100);
-  const isUrdu = language === 'ur';
-  const explanationText = currentField.explanation[language] || currentField.explanation.en;
+  const explanationText = currentField.explanation.en;
 
   const handleSaveAndNext = async () => {
     setSaving(true);
@@ -100,7 +94,7 @@ export function GuidedAssistant({
         body: JSON.stringify({
           fieldLabel: currentField.label,
           instructions: currentField.instructions,
-          language,
+          language: 'en',
         }),
       });
       setExtraExplanation(res.explanation);
@@ -119,28 +113,6 @@ export function GuidedAssistant({
           <span className="text-xs font-medium text-[#64748B]">
             Question {currentIndex + 1} of {fields.length} • {answeredCount} answered
           </span>
-
-          {/* Language Switcher */}
-          <div className="flex items-center gap-1 rounded-lg border border-[#E2E8F0] p-0.5 bg-[#F8FAFC]">
-            <Languages className="h-3.5 w-3.5 text-[#64748B] ml-2 mr-1" />
-            {(['en', 'ur'] as const).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => {
-                  setLanguage(lang);
-                  setExtraExplanation(null);
-                }}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  language === lang
-                    ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E2E8F0]'
-                    : 'text-[#64748B] hover:text-[#111827]'
-                }`}
-              >
-                {LANGUAGE_LABELS[lang].nativeName}
-              </button>
-            ))}
-          </div>
         </div>
         <Progress value={progressPct} />
       </div>
@@ -172,27 +144,17 @@ export function GuidedAssistant({
       </div>
 
       {/* Plain-Language Explanation */}
-      <div
-        dir={isUrdu ? 'rtl' : 'ltr'}
-        className={`rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-4 space-y-2 ${
-          isUrdu ? 'text-right font-urdu' : 'text-left'
-        }`}
-      >
+      <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-4 space-y-2 text-left">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8]">
           <HelpCircle className="h-4 w-4 shrink-0" />
-          <span>{isUrdu ? 'آسان وضاحت' : 'Plain-Language Explanation'}</span>
+          <span>Plain-Language Explanation</span>
         </div>
         <p className="text-sm text-[#1E3A8A] leading-relaxed">{explanationText}</p>
       </div>
 
       {/* Optional Deeper AI Explanation */}
       {extraExplanation && (
-        <div
-          dir={isUrdu ? 'rtl' : 'ltr'}
-          className={`rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5 text-sm ${
-            isUrdu ? 'text-right font-urdu' : 'text-left'
-          }`}
-        >
+        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5 text-sm text-left">
           <p className="font-medium text-[#111827]">{extraExplanation.explanation}</p>
           <p className="text-[#475569]">{extraExplanation.whatIsNeeded}</p>
           {extraExplanation.neutralExample && (

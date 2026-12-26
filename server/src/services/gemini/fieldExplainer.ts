@@ -17,9 +17,10 @@ const explanationCache = new Map<string, FieldExplanationResult>();
 export async function explainFieldWithGemini(input: {
   fieldLabel: string;
   instructions?: string | null;
-  language: 'en' | 'ur';
+  language?: 'en';
 }): Promise<FieldExplanationResult> {
-  const cacheKey = `${input.language}::${input.fieldLabel}::${input.instructions ?? ''}`;
+  const lang = input.language ?? 'en';
+  const cacheKey = `${lang}::${input.fieldLabel}::${input.instructions ?? ''}`;
   const cached = explanationCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -29,7 +30,7 @@ export async function explainFieldWithGemini(input: {
 Explain this application form field clearly:
 - Field Label: "${input.fieldLabel}"
 - Original Instructions: "${input.instructions ?? 'None provided'}"
-- Target Language: ${input.language === 'ur' ? 'Urdu (ur)' : 'English (en)'}
+- Target Language: English (en)
 `.trim();
 
   const raw = await generateStructuredJson<unknown>({

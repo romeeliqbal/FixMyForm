@@ -14,7 +14,7 @@ export const documentAnalysisResponseSchema: Schema = {
     },
     language: {
       type: Type.STRING,
-      description: 'Primary language of the original document (e.g., English, Urdu).',
+      description: 'Primary language of the original document (e.g., English).',
     },
     summary: {
       type: Type.STRING,
@@ -61,9 +61,8 @@ export const documentAnalysisResponseSchema: Schema = {
             type: Type.OBJECT,
             properties: {
               en: { type: Type.STRING },
-              ur: { type: Type.STRING },
             },
-            required: ['en', 'ur'],
+            required: ['en'],
           },
           options: {
             type: Type.ARRAY,

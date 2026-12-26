@@ -228,7 +228,7 @@ export function WorkspacePage() {
                     </div>
                   </div>
                   <p className="text-xs text-[#64748B]">
-                    Extracting form fields, instructions, page references, and Urdu/English
+                    Extracting form fields, instructions, page references, and plain-English
                     explanations. This may take 10–30 seconds depending on page count.
                   </p>
                 </div>

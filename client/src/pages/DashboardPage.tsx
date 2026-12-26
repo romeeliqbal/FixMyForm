@@ -69,7 +69,7 @@ export function DashboardPage() {
               Welcome, {displayName}
             </h1>
             <p className="text-sm text-[#64748B] mt-1">
-              Upload a form to extract questions, read simple English or Urdu
+              Upload a form to extract questions, read simple English
               explanations, and prepare your application draft.
             </p>
           </div>

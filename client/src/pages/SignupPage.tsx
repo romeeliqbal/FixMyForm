@@ -40,7 +40,6 @@ export function SignupPage() {
       options: {
         data: {
           full_name: fullName.trim(),
-          preferred_language: 'en',
         },
       },
     });

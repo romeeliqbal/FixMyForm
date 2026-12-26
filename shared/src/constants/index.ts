@@ -11,12 +11,11 @@ export const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'] as const;
 export const MAX_FILE_SIZE_MB = 15;
 export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
-export const SUPPORTED_LANGUAGES = ['en', 'ur'] as const;
+export const SUPPORTED_LANGUAGES = ['en'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
-export const LANGUAGE_LABELS: Record<SupportedLanguage, { name: string; nativeName: string; dir: 'ltr' | 'rtl' }> = {
+export const LANGUAGE_LABELS: Record<SupportedLanguage, { name: string; nativeName: string; dir: 'ltr' }> = {
   en: { name: 'English', nativeName: 'English', dir: 'ltr' },
-  ur: { name: 'Urdu', nativeName: 'اردو', dir: 'rtl' },
 };
 
 export const JOB_STAGES = [

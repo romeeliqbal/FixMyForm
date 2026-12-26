@@ -6,7 +6,6 @@ import { AppError } from '../middleware/errorHandler.js';
 
 const UpdateProfileSchema = z.object({
   fullName: z.string().trim().max(120).optional(),
-  preferredLanguage: z.enum(['en', 'ur']).optional(),
 });
 
 export async function getProfile(
@@ -31,7 +30,6 @@ export async function getProfile(
         id: req.user!.id,
         email: req.user!.email,
         full_name: '',
-        preferred_language: 'en',
       },
     });
   } catch (err) {
@@ -54,9 +52,6 @@ export async function updateProfile(
         id: req.user!.id,
         email: req.user!.email,
         ...(input.fullName !== undefined ? { full_name: input.fullName } : {}),
-        ...(input.preferredLanguage !== undefined
-          ? { preferred_language: input.preferredLanguage }
-          : {}),
       })
       .select()
       .single();

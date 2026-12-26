@@ -24,7 +24,6 @@ describe('Shared Zod Schemas', () => {
           instructions: 'Write your full legal name.',
           explanation: {
             en: 'Write your full name as shown on your ID.',
-            ur: 'اپنا پورا نام لکھیں جیسا کہ آپ کے شناختی کارڈ پر ہے۔',
           },
           confidence: 0.96,
           options: null,

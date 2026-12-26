@@ -13,7 +13,7 @@ describe('PDF Draft Generator', () => {
       section: 'personal',
       page: 1,
       instructions: null,
-      explanation: { en: 'Full name', ur: 'پورا نام' },
+      explanation: { en: 'Full name' },
       confidence: 0.99,
       answer: 'Bilal Ahmed',
       status: 'answered',

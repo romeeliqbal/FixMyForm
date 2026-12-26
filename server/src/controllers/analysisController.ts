@@ -67,7 +67,6 @@ async function runAnalysisJob(params: {
         section: f.section,
         instructions: f.instructions,
         explanation_en: f.explanation.en,
-        explanation_ur: f.explanation.ur,
         options: f.options ?? null,
         page_number: f.page,
         confidence: f.confidence,
@@ -165,12 +164,6 @@ export async function startAnalysis(
       );
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('preferred_language')
-      .eq('id', req.user!.id)
-      .maybeSingle();
-
     const { data: job, error: jobErr } = await supabase
       .from('analysis_jobs')
       .insert({
@@ -194,7 +187,7 @@ export async function startAnalysis(
       userId: req.user!.id,
       storagePath: doc.storage_path,
       mimeType: doc.mime_type,
-      preferredLanguage: profile?.preferred_language ?? 'en',
+      preferredLanguage: 'en',
     });
 
     res.status(202).json({ job });
@@ -272,7 +265,6 @@ export async function getApplicationFields(
         instructions: f.instructions,
         explanation: {
           en: f.explanation_en,
-          ur: f.explanation_ur,
         },
         options: f.options ?? undefined,
         confidence: Number(f.confidence),

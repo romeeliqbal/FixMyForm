@@ -44,7 +44,6 @@ export type FormSection = z.infer<typeof SectionSchema>;
 
 export const ExplanationSchema = z.object({
   en: z.string().min(1),
-  ur: z.string().min(1),
 });
 
 export const ExtractedFieldSchema = z.object({

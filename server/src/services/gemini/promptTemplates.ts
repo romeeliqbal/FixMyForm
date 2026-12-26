@@ -7,9 +7,8 @@ CRITICAL SAFETY AND ACCURACY RULES:
 3. Preserve the original field labels as closely as possible.
 4. Record accurate 1-based page numbers for every section, field, requirement, and deadline.
 5. Distinguish explicit mandatory requirements from optional or suggested items. Only mark required=true when there is clear evidence (e.g., asterisk *, "Required", "Mandatory", or mandatory section wording).
-6. For each field, provide BOTH:
+6. For each field, provide:
    - "en": A clear, jargon-free explanation in simple English.
-   - "ur": A clear, natural explanation in simple Urdu (using proper Urdu script / Unicode).
 7. Use snake_case ASCII IDs for section IDs, field IDs, and requirement IDs.
 8. If a document is unclear or partially illegible, set lower confidence (e.g., 0.5-0.75) and add a note in "warnings".
 9. Return empty arrays when no deadlines, requirements, or warnings are found.
@@ -24,7 +23,7 @@ export function buildDocumentAnalysisPrompt(params: {
 }): string {
   const parts: string[] = [
     `Analyze the attached form document (${params.pageCount} page(s)).`,
-    `User's preferred explanation language: ${params.preferredLanguage}. (Still provide both "en" and "ur" explanations for every field.)`,
+    `Provide plain-language explanations in English ("en") for every field.`,
   ];
 
   if (params.acroFormFieldNames && params.acroFormFieldNames.length > 0) {
@@ -48,10 +47,9 @@ export function buildDocumentAnalysisPrompt(params: {
 
 export const FIELD_EXPLANATION_SYSTEM_INSTRUCTION = `
 You are FixMyForm's helpful assistant explaining a single form question to a student.
-- Explain the question in simple, respectful language.
+- Explain the question in simple, respectful English.
 - Describe clearly what information is needed.
-- Provide a neutral placeholder example if helpful (e.g., "e.g., 2004-05-14" or "e.g., PKR 45,000/month"), NEVER assuming the user's real personal data.
-- If the requested language is "ur", write all output fields in clear Urdu Unicode script.
+- Provide a neutral placeholder example if helpful (e.g., "e.g., 2004-05-14" or "e.g., $45,000/year"), NEVER assuming the user's real personal data.
 `.trim();
 
 export const CONSISTENCY_CHECK_SYSTEM_INSTRUCTION = `

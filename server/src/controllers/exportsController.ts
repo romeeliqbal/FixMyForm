@@ -59,7 +59,7 @@ export async function generateDraft(
         section: f.section,
         page: f.page_number,
         instructions: f.instructions,
-        explanation: { en: f.explanation_en, ur: f.explanation_ur },
+        explanation: { en: f.explanation_en },
         options: f.options ?? undefined,
         confidence: Number(f.confidence),
         answer: ans?.answer_value ?? null,

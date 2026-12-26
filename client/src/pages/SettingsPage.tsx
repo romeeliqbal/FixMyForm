@@ -13,14 +13,12 @@ interface ProfileResponse {
     id: string;
     email: string;
     full_name: string | null;
-    preferred_language: 'en' | 'ur';
   };
 }
 
 export function SettingsPage() {
   const { user, signOut } = useAuth();
   const [fullName, setFullName] = useState('');
-  const [preferredLanguage, setPreferredLanguage] = useState<'en' | 'ur'>('en');
   const [saving, setSaving] = useState(false);
 
   const { data } = useQuery({
@@ -31,7 +29,6 @@ export function SettingsPage() {
   useEffect(() => {
     if (data?.profile) {
       setFullName(data.profile.full_name ?? '');
-      setPreferredLanguage(data.profile.preferred_language ?? 'en');
     }
   }, [data]);
 
@@ -41,7 +38,7 @@ export function SettingsPage() {
     try {
       await apiRequest('/profile', {
         method: 'PUT',
-        body: JSON.stringify({ fullName, preferredLanguage }),
+        body: JSON.stringify({ fullName }),
       });
       toast.success('Settings saved.');
     } catch {
@@ -56,7 +53,7 @@ export function SettingsPage() {
       <div className="mx-auto max-w-2xl p-4 sm:p-6 lg:p-8 space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Profile & Language Preferences</CardTitle>
+            <CardTitle>Profile Settings</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="space-y-4">
@@ -82,21 +79,6 @@ export function SettingsPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Your full name"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="settings-lang" className="text-sm font-medium text-[#111827]">
-                  Default Explanation Language
-                </label>
-                <select
-                  id="settings-lang"
-                  value={preferredLanguage}
-                  onChange={(e) => setPreferredLanguage(e.target.value as 'en' | 'ur')}
-                  className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm text-[#111827]"
-                >
-                  <option value="en">English</option>
-                  <option value="ur">Urdu (اردو)</option>
-                </select>
               </div>
 
               <div className="flex justify-between items-center pt-3 border-t border-[#E2E8F0]">

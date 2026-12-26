@@ -51,7 +51,7 @@ export function LandingPage() {
         <div className="max-w-3xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-1 text-xs font-medium text-[#1D4ED8]">
             <Sparkles className="h-3.5 w-3.5" />
-            AI-Powered Form Understanding in English & Urdu
+            AI-Powered Form Understanding & Guided Assistance
           </div>
 
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#111827] leading-tight">
@@ -85,7 +85,7 @@ export function LandingPage() {
               </h2>
               <p className="text-sm text-[#64748B]">
                 Upload a PDF or photo of your form. FixMyForm extracts every question,
-                explains confusing terms in English or Urdu, and checks for missing
+                explains confusing terms in plain English, and checks for missing
                 documents.
               </p>
             </div>
@@ -121,7 +121,7 @@ export function LandingPage() {
               {
                 step: '2',
                 title: 'Understand every question',
-                desc: 'Gemini reads the form, preserves original labels, and explains confusing terminology in simple English or Urdu.',
+                desc: 'Gemini reads the form, preserves original labels, and explains confusing terminology in simple English.',
               },
               {
                 step: '3',
@@ -149,10 +149,10 @@ export function LandingPage() {
         <div className="grid gap-6 md:grid-cols-3">
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-2">
             <Globe2 className="h-6 w-6 text-[#2563EB]" />
-            <h3 className="font-semibold text-[#111827]">English & Urdu Explanations</h3>
+            <h3 className="font-semibold text-[#111827]">Plain-English Explanations</h3>
             <p className="text-sm text-[#64748B]">
-              Switch any question explanation between simple English and right-to-left Urdu
-              so nothing gets lost in translation.
+              Every confusing form question is broken down into clear, jargon-free
+              English so you always know what is being asked.
             </p>
           </div>
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-2">

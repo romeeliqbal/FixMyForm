@@ -34,7 +34,7 @@ export const UpdateRequirementStatusSchema = z.object({
 export const ExplainFieldSchema = z.object({
   fieldLabel: z.string().min(1),
   instructions: z.string().nullable().optional(),
-  language: z.enum(['en', 'ur']),
+  language: z.enum(['en']).default('en'),
 });
 
 export type ExplainFieldInput = z.infer<typeof ExplainFieldSchema>;
