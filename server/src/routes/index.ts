@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { isGeminiConfigured, isSupabaseConfigured } from '../config/env.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -48,7 +48,13 @@ import {
   updateVaultDocument,
   uploadVaultDocument,
 } from '../controllers/documentVaultController.js';
-import { requireExtensionAuth } from '../middleware/extensionAuth.js';
+import { requireExtensionAuth, type ExtensionAuthRequest } from '../middleware/extensionAuth.js';
+import {
+  analyzeDetectedPage,
+  approveAutofillSession,
+  cancelAutofillSession,
+  getAutofillSession,
+} from '../controllers/autofillController.js';
 import {
   createPairingCode,
   exchangePairingCode,
@@ -88,6 +94,24 @@ apiRouter.get('/health', (_req, res) => {
 apiRouter.post('/extension/pair', aiRateLimiter, exchangePairingCode);
 apiRouter.get('/extension/status', requireExtensionAuth, getExtensionStatus);
 apiRouter.post('/extension/unpair', requireExtensionAuth, unpairExtension);
+
+// Autofill page analysis & session lifecycle (accepts extension bearer token or web JWT)
+const requireWebOrExtensionAuth = (
+  req: ExtensionAuthRequest,
+  res: express.Response,
+  next: express.NextFunction
+) => {
+  const authHeader = req.headers.authorization ?? '';
+  if (authHeader.startsWith('Bearer fmf_ext_')) {
+    return requireExtensionAuth(req, res, next);
+  }
+  return requireAuth(req, res, next);
+};
+
+apiRouter.post('/autofill/analyze', aiRateLimiter, requireWebOrExtensionAuth, analyzeDetectedPage);
+apiRouter.get('/autofill/sessions/:id', requireWebOrExtensionAuth, getAutofillSession);
+apiRouter.post('/autofill/sessions/:id/approve', requireWebOrExtensionAuth, approveAutofillSession);
+apiRouter.post('/autofill/sessions/:id/cancel', requireWebOrExtensionAuth, cancelAutofillSession);
 
 // Protected web routes (Supabase JWT)
 apiRouter.use(requireAuth);
