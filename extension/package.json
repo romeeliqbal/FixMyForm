@@ -1,0 +1,16 @@
+{
+  "name": "@fixmyform/extension",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.312",
+    "typescript": "^5.8.2",
+    "vite": "^7.3.8"
+  }
+}

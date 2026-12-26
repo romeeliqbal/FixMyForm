@@ -18,6 +18,7 @@ const EnvSchema = z.object({
   SUPABASE_STORAGE_BUCKET: z.string().default('fixmyform-documents'),
   MAX_FILE_SIZE_MB: z.coerce.number().positive().default(15),
   VAULT_ENCRYPTION_KEY: z.string().optional().default(''),
+  EXTENSION_ID: z.string().optional().default(''),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

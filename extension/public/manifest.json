@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "FixMyForm Assistant",
+  "version": "2.0.0",
+  "description": "Personal AI application assistant. Analyzes forms and fills approved fields only.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FixMyForm Assistant"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "externally_connectable": {
+    "matches": ["http://localhost:5173/*"]
+  }
+}

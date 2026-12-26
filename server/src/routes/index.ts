@@ -40,6 +40,23 @@ import {
   updateEmploymentRecord,
   updateVaultProfile,
 } from '../controllers/vaultController.js';
+import {
+  deleteVaultDocument,
+  getVaultDocumentDownloadUrl,
+  listVaultDocuments,
+  replaceVaultDocumentFile,
+  updateVaultDocument,
+  uploadVaultDocument,
+} from '../controllers/documentVaultController.js';
+import { requireExtensionAuth } from '../middleware/extensionAuth.js';
+import {
+  createPairingCode,
+  exchangePairingCode,
+  getExtensionStatus,
+  listPairings,
+  revokePairing,
+  unpairExtension,
+} from '../controllers/extensionPairingController.js';
 
 export const apiRouter = Router();
 
@@ -67,8 +84,18 @@ apiRouter.get('/health', (_req, res) => {
   });
 });
 
-// Protected routes
+// Extension token exchange & extension-authenticated routes
+apiRouter.post('/extension/pair', aiRateLimiter, exchangePairingCode);
+apiRouter.get('/extension/status', requireExtensionAuth, getExtensionStatus);
+apiRouter.post('/extension/unpair', requireExtensionAuth, unpairExtension);
+
+// Protected web routes (Supabase JWT)
 apiRouter.use(requireAuth);
+
+// Extension pairing management (web user)
+apiRouter.post('/extension/pair-code', createPairingCode);
+apiRouter.get('/extension/pairings', listPairings);
+apiRouter.post('/extension/revoke/:id', revokePairing);
 
 // Profile
 apiRouter.get('/profile', getProfile);
@@ -84,6 +111,14 @@ apiRouter.delete('/vault/education/:id', deleteEducationRecord);
 apiRouter.post('/vault/experience', createEmploymentRecord);
 apiRouter.put('/vault/experience/:id', updateEmploymentRecord);
 apiRouter.delete('/vault/experience/:id', deleteEmploymentRecord);
+
+// Document Vault
+apiRouter.get('/vault/documents', listVaultDocuments);
+apiRouter.post('/vault/documents', uploadMiddleware.single('file'), uploadVaultDocument);
+apiRouter.put('/vault/documents/:id', updateVaultDocument);
+apiRouter.post('/vault/documents/:id/replace', uploadMiddleware.single('file'), replaceVaultDocumentFile);
+apiRouter.get('/vault/documents/:id/download', getVaultDocumentDownloadUrl);
+apiRouter.delete('/vault/documents/:id', deleteVaultDocument);
 
 // Applications
 apiRouter.post('/applications', createApplication);

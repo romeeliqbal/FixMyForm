@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
+  FolderOpen,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,6 +29,7 @@ export function AppShell({ children, title, actions }: AppShellProps) {
   const navItems = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
     { label: 'My Profile', to: '/profile', icon: User },
+    { label: 'My Documents', to: '/documents', icon: FolderOpen },
     { label: 'Applications', to: '/dashboard', icon: FileText },
     { label: 'Settings', to: '/settings', icon: Settings },
   ];
@@ -88,6 +90,8 @@ export function AppShell({ children, title, actions }: AppShellProps) {
                 ? location.pathname === '/settings'
                 : item.to === '/profile'
                 ? location.pathname === '/profile'
+                : item.to === '/documents'
+                ? location.pathname === '/documents'
                 : location.pathname.startsWith('/dashboard') ||
                   location.pathname.startsWith('/applications');
             return (
