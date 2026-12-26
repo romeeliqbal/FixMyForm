@@ -29,6 +29,17 @@ import {
 } from '../controllers/answersController.js';
 import { generateDraft, listExports } from '../controllers/exportsController.js';
 import { getProfile, updateProfile } from '../controllers/profileController.js';
+import {
+  createEducationRecord,
+  createEmploymentRecord,
+  deleteEducationRecord,
+  deleteEmploymentRecord,
+  getVaultProfile,
+  revealSensitiveFields,
+  updateEducationRecord,
+  updateEmploymentRecord,
+  updateVaultProfile,
+} from '../controllers/vaultController.js';
 
 export const apiRouter = Router();
 
@@ -62,6 +73,17 @@ apiRouter.use(requireAuth);
 // Profile
 apiRouter.get('/profile', getProfile);
 apiRouter.put('/profile', updateProfile);
+
+// Personal Information Vault
+apiRouter.get('/vault/profile', getVaultProfile);
+apiRouter.put('/vault/profile', updateVaultProfile);
+apiRouter.post('/vault/profile/reveal', revealSensitiveFields);
+apiRouter.post('/vault/education', createEducationRecord);
+apiRouter.put('/vault/education/:id', updateEducationRecord);
+apiRouter.delete('/vault/education/:id', deleteEducationRecord);
+apiRouter.post('/vault/experience', createEmploymentRecord);
+apiRouter.put('/vault/experience/:id', updateEmploymentRecord);
+apiRouter.delete('/vault/experience/:id', deleteEmploymentRecord);
 
 // Applications
 apiRouter.post('/applications', createApplication);

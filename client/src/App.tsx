@@ -10,6 +10,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { WorkspacePage } from '@/pages/WorkspacePage';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { ProfileVaultPage } from '@/pages/ProfileVaultPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,6 +52,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <ReviewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfileVaultPage />
                 </ProtectedRoute>
               }
             />

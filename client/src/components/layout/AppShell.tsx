@@ -6,6 +6,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  User,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,6 +27,7 @@ export function AppShell({ children, title, actions }: AppShellProps) {
 
   const navItems = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+    { label: 'My Profile', to: '/profile', icon: User },
     { label: 'Applications', to: '/dashboard', icon: FileText },
     { label: 'Settings', to: '/settings', icon: Settings },
   ];
@@ -84,6 +86,8 @@ export function AppShell({ children, title, actions }: AppShellProps) {
             const active =
               item.to === '/settings'
                 ? location.pathname === '/settings'
+                : item.to === '/profile'
+                ? location.pathname === '/profile'
                 : location.pathname.startsWith('/dashboard') ||
                   location.pathname.startsWith('/applications');
             return (
