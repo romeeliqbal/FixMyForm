@@ -56,8 +56,15 @@ function setNativeValue(
   el.dispatchEvent(new Event('blur', { bubbles: true }));
 }
 
+function escapeAttr(val: string): string {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+    return CSS.escape(val);
+  }
+  return val.replace(/["\\]/g, '\\$&');
+}
+
 function findElementByFieldId(fieldId: string, root: Document = document): HTMLElement | null {
-  const direct = root.querySelector(`[data-fmf-id="${CSS.escape(fieldId)}"]`);
+  const direct = root.querySelector(`[data-fmf-id="${escapeAttr(fieldId)}"]`);
   if (direct instanceof HTMLElement) return direct;
 
   const iframes = root.querySelectorAll('iframe');
@@ -215,7 +222,7 @@ export async function applyFillInstruction(
   if (el instanceof HTMLInputElement && el.type.toLowerCase() === 'radio') {
     const groupName = el.name;
     const radios = groupName
-      ? Array.from(document.querySelectorAll(`input[type="radio"][name="${CSS.escape(groupName)}"]`))
+      ? Array.from(document.querySelectorAll(`input[type="radio"][name="${escapeAttr(groupName)}"]`))
       : [el];
     const lowerTarget = value.toLowerCase();
     const match = radios.find(

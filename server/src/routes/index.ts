@@ -53,6 +53,7 @@ import {
   analyzeDetectedPage,
   approveAutofillSession,
   cancelAutofillSession,
+  completeAutofillSession,
   getAutofillSession,
 } from '../controllers/autofillController.js';
 import {
@@ -111,6 +112,7 @@ const requireWebOrExtensionAuth = (
 apiRouter.post('/autofill/analyze', aiRateLimiter, requireWebOrExtensionAuth, analyzeDetectedPage);
 apiRouter.get('/autofill/sessions/:id', requireWebOrExtensionAuth, getAutofillSession);
 apiRouter.post('/autofill/sessions/:id/approve', requireWebOrExtensionAuth, approveAutofillSession);
+apiRouter.post('/autofill/sessions/:id/complete', requireWebOrExtensionAuth, completeAutofillSession);
 apiRouter.post('/autofill/sessions/:id/cancel', requireWebOrExtensionAuth, cancelAutofillSession);
 
 // Protected web routes (Supabase JWT)

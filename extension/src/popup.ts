@@ -4,6 +4,11 @@ const pairedInfo = document.getElementById('paired-info')!;
 const apiUrlInput = document.getElementById('api-url') as HTMLInputElement;
 const pairCodeInput = document.getElementById('pair-code') as HTMLInputElement;
 const pairBtn = document.getElementById('pair-btn') as HTMLButtonElement;
+const analyzeBtn = document.getElementById('analyze-btn') as HTMLButtonElement;
+const controlsRow = document.getElementById('controls-row')!;
+const pauseBtn = document.getElementById('pause-btn') as HTMLButtonElement;
+const resumeBtn = document.getElementById('resume-btn') as HTMLButtonElement;
+const cancelBtn = document.getElementById('cancel-btn') as HTMLButtonElement;
 const verifyBtn = document.getElementById('verify-btn') as HTMLButtonElement;
 const unpairBtn = document.getElementById('unpair-btn') as HTMLButtonElement;
 const messageEl = document.getElementById('message')!;
@@ -28,6 +33,19 @@ async function refreshStatus() {
     pairedInfo.textContent = `Pairing ID: ${status.pairingId}\nExpires: ${new Date(
       status.expiresAt
     ).toLocaleDateString()}`;
+
+    if (status.session && (status.session.status === 'filling' || status.session.status === 'paused')) {
+      controlsRow.classList.remove('hidden');
+      setFeedback(
+        `Session ${status.session.status} (${status.session.progress?.done ?? 0}/${
+          status.session.progress?.total ?? 0
+        })`,
+        ''
+      );
+    } else {
+      controlsRow.classList.add('hidden');
+    }
+
     if (status.offline) {
       setFeedback('Backend unreachable right now.', '');
     }
@@ -63,6 +81,52 @@ pairBtn.addEventListener('click', async () => {
 
   pairCodeInput.value = '';
   setFeedback('Paired successfully!', '');
+  await refreshStatus();
+});
+
+analyzeBtn.addEventListener('click', async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url) {
+    setFeedback('', 'No active tab.');
+    return;
+  }
+
+  const origin = new URL(tab.url).origin;
+  const granted = await chrome.permissions.request({ origins: [`${origin}/*`] });
+  if (!granted) {
+    setFeedback('', 'Site permission was declined.');
+    return;
+  }
+
+  analyzeBtn.disabled = true;
+  setFeedback('Analyzing form on current page...', '');
+  const res = await chrome.runtime.sendMessage({ type: 'ANALYZE_ACTIVE_TAB' });
+  analyzeBtn.disabled = false;
+
+  if (!res?.ok) {
+    setFeedback('', res?.error ?? 'Analysis failed.');
+    return;
+  }
+
+  const { sessionId, fieldsIdentified } = res.data;
+  setFeedback(`Detected ${fieldsIdentified} fields. Opening Review screen...`, '');
+  await chrome.tabs.create({
+    url: `http://localhost:5173/autofill/review/${sessionId}`,
+  });
+});
+
+pauseBtn.addEventListener('click', async () => {
+  await chrome.runtime.sendMessage({ type: 'PAUSE_FILL' });
+  await refreshStatus();
+});
+
+resumeBtn.addEventListener('click', async () => {
+  await chrome.runtime.sendMessage({ type: 'RESUME_FILL' });
+  await refreshStatus();
+});
+
+cancelBtn.addEventListener('click', async () => {
+  await chrome.runtime.sendMessage({ type: 'CANCEL_FILL' });
   await refreshStatus();
 });
 

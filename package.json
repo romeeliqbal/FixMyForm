@@ -14,7 +14,7 @@
     "build": "npm run build -w shared && npm run build -w server && npm run build -w client && npm run build -w extension",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client && npm run typecheck -w extension",
     "lint": "npm run lint -w client && npm run lint -w server && npm run lint -w extension",
-    "test": "npm run test -w shared && npm run test -w server && npm run test -w client",
+    "test": "npm run test -w shared && npm run test -w server && npm run test -w client && npm run test -w extension",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

@@ -398,3 +398,84 @@ export async function cancelAutofillSession(
     next(err);
   }
 }
+
+const CompleteSessionSchema = z.object({
+  status: z.enum(['completed', 'partially_completed', 'failed']),
+  results: z
+    .array(
+      z.object({
+        fieldId: z.string().min(1),
+        status: z.enum(['filled', 'skipped', 'manual', 'failed', 'mismatch']),
+      })
+    )
+    .default([]),
+  documentsAttached: z.number().int().min(0).default(0),
+  errorMessage: z.string().max(400).optional(),
+});
+
+export async function completeAutofillSession(
+  req: DualAuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = getAuthenticatedUserId(req);
+    const sessionId = String(req.params.id);
+    const input = CompleteSessionSchema.parse(req.body);
+    const supabase = getSupabaseAdmin();
+
+    const { data: session, error: sErr } = await supabase
+      .from('autofill_sessions')
+      .select('id, approved_at, target_origin')
+      .eq('id', sessionId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (sErr) throw mapDatabaseError(sErr, 'completeAutofillSession.fetch');
+    if (!session) throw new AppError(404, 'SESSION_NOT_FOUND', 'Autofill session not found.');
+    if (!session.approved_at) {
+      throw new AppError(
+        409,
+        'SESSION_NOT_APPROVED',
+        'Cannot complete an autofill session that was never approved.'
+      );
+    }
+
+    let filledCount = 0;
+    for (const r of input.results) {
+      if (r.status === 'filled') filledCount++;
+      await supabase
+        .from('autofill_field_mappings')
+        .update({ fill_status: r.status })
+        .eq('session_id', sessionId)
+        .eq('user_id', userId)
+        .eq('field_id', r.fieldId);
+    }
+
+    const { data: updated, error: uErr } = await supabase
+      .from('autofill_sessions')
+      .update({
+        status: input.status,
+        fields_filled: filledCount,
+        documents_attached: input.documentsAttached,
+        error_message: input.errorMessage ?? null,
+      })
+      .eq('id', sessionId)
+      .eq('user_id', userId)
+      .select()
+      .single();
+
+    if (uErr) throw mapDatabaseError(uErr, 'completeAutofillSession.update');
+
+    await supabase.from('activity_logs').insert({
+      user_id: userId,
+      session_id: sessionId,
+      event_type: 'session_completed',
+      summary: `Autofill ${input.status} on ${session.target_origin}: ${filledCount} fields filled, ${input.documentsAttached} documents attached. User must review and submit manually.`,
+    });
+
+    res.json({ session: updated });
+  } catch (err) {
+    next(err);
+  }
+}

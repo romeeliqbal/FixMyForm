@@ -38,7 +38,11 @@ function getLabelText(el: HTMLElement, doc: Document): string {
 
   const id = el.getAttribute('id');
   if (id) {
-    const explicitLabel = doc.querySelector(`label[for="${CSS.escape(id)}"]`);
+    const escaped =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(id)
+        : id.replace(/["\\]/g, '\\$&');
+    const explicitLabel = doc.querySelector(`label[for="${escaped}"]`);
     if (explicitLabel?.textContent?.trim()) {
       return explicitLabel.textContent.trim();
     }
