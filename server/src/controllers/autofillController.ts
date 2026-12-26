@@ -9,6 +9,8 @@ import { mapDatabaseError } from '../utils/dbError.js';
 import { validateApplicationUrl } from '../utils/urlValidator.js';
 import { lookupVaultValue, matchDetectedFields } from '../services/autofill/fieldMatcher.js';
 import { createSignedDownloadUrl } from '../services/storage/storageService.js';
+import { calculateProfileCompleteness } from './vaultController.js';
+import { getSupabaseUserClient } from '../config/supabase.js';
 
 export type DualAuthRequest = AuthenticatedRequest & ExtensionAuthRequest;
 
@@ -475,6 +477,152 @@ export async function completeAutofillSession(
     });
 
     res.json({ session: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function validateTargetUrl(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { url } = z.object({ url: z.string().min(1) }).parse(req.body);
+    const result = validateApplicationUrl(url);
+    if (!result.valid) {
+      res.status(400).json({
+        valid: false,
+        error: { code: 'INVALID_TARGET_URL', message: result.error },
+      });
+      return;
+    }
+    res.json({
+      valid: true,
+      origin: result.origin,
+      isInsecureHttp: Boolean(result.isInsecureHttp),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listAutofillHistory(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const supabase = getSupabaseUserClient(req.accessToken!);
+    const [{ data: sessions, error: sErr }, { data: activity, error: aErr }] =
+      await Promise.all([
+        supabase
+          .from('autofill_sessions')
+          .select('*')
+          .eq('user_id', req.user!.id)
+          .order('created_at', { ascending: false })
+          .limit(50),
+        supabase
+          .from('activity_logs')
+          .select('*')
+          .eq('user_id', req.user!.id)
+          .order('created_at', { ascending: false })
+          .limit(30),
+      ]);
+
+    if (sErr) throw mapDatabaseError(sErr, 'listAutofillHistory.sessions');
+    if (aErr) throw mapDatabaseError(aErr, 'listAutofillHistory.activity');
+
+    res.json({
+      sessions: sessions ?? [],
+      activity: activity ?? [],
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteAutofillHistoryItem(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = String(req.params.id);
+    const supabase = getSupabaseUserClient(req.accessToken!);
+    const { data, error } = await supabase
+      .from('autofill_sessions')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', req.user!.id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) throw mapDatabaseError(error, 'deleteAutofillHistoryItem');
+    if (!data) throw new AppError(404, 'SESSION_NOT_FOUND', 'History record not found.');
+
+    res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getDashboardSummary(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const supabase = getSupabaseUserClient(req.accessToken!);
+    const [
+      { data: profile, error: pErr },
+      { count: eduCount },
+      { count: empCount },
+      { count: docCount },
+      { data: recentSessions },
+      { data: recentActivity },
+    ] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', req.user!.id).maybeSingle(),
+      supabase
+        .from('education_records')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', req.user!.id),
+      supabase
+        .from('employment_records')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', req.user!.id),
+      supabase
+        .from('user_documents')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', req.user!.id),
+      supabase
+        .from('autofill_sessions')
+        .select('*')
+        .eq('user_id', req.user!.id)
+        .order('created_at', { ascending: false })
+        .limit(5),
+      supabase
+        .from('activity_logs')
+        .select('*')
+        .eq('user_id', req.user!.id)
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ]);
+
+    if (pErr) throw mapDatabaseError(pErr, 'getDashboardSummary.profile');
+
+    const completeness = calculateProfileCompleteness({
+      profile,
+      educationCount: eduCount ?? 0,
+      employmentCount: empCount ?? 0,
+    });
+
+    res.json({
+      profileCompleteness: completeness.percentage,
+      documentCount: docCount ?? 0,
+      recentSessions: recentSessions ?? [],
+      recentActivity: recentActivity ?? [],
+    });
   } catch (err) {
     next(err);
   }

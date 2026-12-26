@@ -13,6 +13,8 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { ProfileVaultPage } from '@/pages/ProfileVaultPage';
 import { DocumentVaultPage } from '@/pages/DocumentVaultPage';
 import { AutofillReviewPage } from '@/pages/AutofillReviewPage';
+import { AutoFillPage } from '@/pages/AutoFillPage';
+import { HistoryPage } from '@/pages/HistoryPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,10 +76,26 @@ export function App() {
               }
             />
             <Route
+              path="/autofill"
+              element={
+                <ProtectedRoute>
+                  <AutoFillPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/autofill/review/:sessionId"
               element={
                 <ProtectedRoute>
                   <AutofillReviewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <HistoryPage />
                 </ProtectedRoute>
               }
             />

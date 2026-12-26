@@ -54,7 +54,11 @@ import {
   approveAutofillSession,
   cancelAutofillSession,
   completeAutofillSession,
+  deleteAutofillHistoryItem,
   getAutofillSession,
+  getDashboardSummary,
+  listAutofillHistory,
+  validateTargetUrl,
 } from '../controllers/autofillController.js';
 import {
   createPairingCode,
@@ -117,6 +121,12 @@ apiRouter.post('/autofill/sessions/:id/cancel', requireWebOrExtensionAuth, cance
 
 // Protected web routes (Supabase JWT)
 apiRouter.use(requireAuth);
+
+// Dashboard & Autofill URL / History (web auth)
+apiRouter.get('/dashboard/summary', getDashboardSummary);
+apiRouter.post('/autofill/validate-url', validateTargetUrl);
+apiRouter.get('/autofill/history', listAutofillHistory);
+apiRouter.delete('/autofill/history/:id', deleteAutofillHistoryItem);
 
 // Extension pairing management (web user)
 apiRouter.post('/extension/pair-code', createPairingCode);

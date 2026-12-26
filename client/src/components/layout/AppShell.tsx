@@ -3,10 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
   FolderOpen,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
+  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -30,7 +32,8 @@ export function AppShell({ children, title, actions }: AppShellProps) {
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
     { label: 'My Profile', to: '/profile', icon: User },
     { label: 'My Documents', to: '/documents', icon: FolderOpen },
-    { label: 'Applications', to: '/dashboard', icon: FileText },
+    { label: 'Auto Fill Application', to: '/autofill', icon: Sparkles },
+    { label: 'Application History', to: '/history', icon: History },
     { label: 'Settings', to: '/settings', icon: Settings },
   ];
 
@@ -82,39 +85,46 @@ export function AppShell({ children, title, actions }: AppShellProps) {
 
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex w-56 flex-col border-r border-[#E2E8F0] bg-white p-4 gap-1">
+        <aside className="hidden lg:flex w-60 flex-col border-r border-[#E2E8F0] bg-white p-4 gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
-              item.to === '/settings'
-                ? location.pathname === '/settings'
-                : item.to === '/profile'
-                ? location.pathname === '/profile'
-                : item.to === '/documents'
-                ? location.pathname === '/documents'
-                : location.pathname.startsWith('/dashboard') ||
-                  location.pathname.startsWith('/applications');
+              location.pathname === item.to ||
+              (item.to === '/dashboard' && location.pathname.startsWith('/applications')) ||
+              (item.to === '/autofill' && location.pathname.startsWith('/autofill'));
             return (
               <Link
                 key={item.label}
                 to={item.to}
                 className={cn(
                   'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  active && item.label !== 'Applications'
+                  active
                     ? 'bg-[#EFF6FF] text-[#2563EB]'
                     : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#111827]'
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 shrink-0" />
                 {item.label}
               </Link>
             );
           })}
+          <div className="mt-auto pt-4 border-t border-[#F1F5F9]">
+            <Link
+              to="/dashboard"
+              className="flex items-center gap-2 text-xs text-[#64748B] hover:text-[#111827] px-3 py-1.5"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              PDF Form Analyzer
+            </Link>
+          </div>
         </aside>
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden bg-black/20" onClick={() => setMobileMenuOpen(false)}>
+          <div
+            className="fixed inset-0 z-40 lg:hidden bg-black/20"
+            onClick={() => setMobileMenuOpen(false)}
+          >
             <aside
               className="w-64 h-full bg-white border-r border-[#E2E8F0] p-4 flex flex-col gap-1"
               onClick={(e) => e.stopPropagation()}
