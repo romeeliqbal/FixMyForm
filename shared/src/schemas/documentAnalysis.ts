@@ -23,10 +23,21 @@ export const FieldStatusSchema = z.enum([
 
 export type FieldStatus = z.infer<typeof FieldStatusSchema>;
 
+const PositivePageSchema = z
+  .number()
+  .transform((n) => Math.max(1, Math.round(n)));
+
+const ConfidenceSchema = z
+  .number()
+  .transform((n) => {
+    const normalized = n > 1 && n <= 100 ? n / 100 : n;
+    return Math.min(1, Math.max(0, Number(normalized.toFixed(2))));
+  });
+
 export const SectionSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  page: z.number().int().min(1),
+  page: PositivePageSchema,
 });
 
 export type FormSection = z.infer<typeof SectionSchema>;
@@ -42,12 +53,15 @@ export const ExtractedFieldSchema = z.object({
   type: FieldTypeSchema,
   required: z.boolean(),
   section: z.string().min(1),
-  page: z.number().int().min(1),
-  instructions: z.string().nullable().default(null),
+  page: PositivePageSchema,
+  instructions: z.string().nullish().transform((v) => v ?? null),
   explanation: ExplanationSchema,
-  options: z.array(z.string()).optional(),
-  confidence: z.number().min(0).max(1),
-  answer: z.string().nullable().default(null),
+  options: z
+    .array(z.string())
+    .nullish()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  confidence: ConfidenceSchema,
+  answer: z.string().nullish().transform((v) => v ?? null),
   status: FieldStatusSchema.default('unanswered'),
 });
 
@@ -66,8 +80,8 @@ export const RequirementSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   required: z.boolean(),
-  evidence: z.string().min(1),
-  page: z.number().int().min(1),
+  evidence: z.string().default(''),
+  page: PositivePageSchema,
   status: RequirementStatusSchema.default('not_provided'),
 });
 
@@ -76,8 +90,11 @@ export type ExtractedRequirement = z.infer<typeof RequirementSchema>;
 export const DeadlineSchema = z.object({
   label: z.string().min(1),
   date: z.string().min(1),
-  page: z.number().int().min(1),
-  evidence: z.string().optional(),
+  page: PositivePageSchema,
+  evidence: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? undefined),
 });
 
 export type ExtractedDeadline = z.infer<typeof DeadlineSchema>;

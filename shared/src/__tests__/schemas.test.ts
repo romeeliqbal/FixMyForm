@@ -27,6 +27,7 @@ describe('Shared Zod Schemas', () => {
             ur: 'اپنا پورا نام لکھیں جیسا کہ آپ کے شناختی کارڈ پر ہے۔',
           },
           confidence: 0.96,
+          options: null,
           answer: null,
           status: 'unanswered',
         },
@@ -41,7 +42,9 @@ describe('Shared Zod Schemas', () => {
           status: 'not_provided',
         },
       ],
-      deadlines: [{ label: 'Submission Deadline', date: '2026-10-15', page: 1 }],
+      deadlines: [
+        { label: 'Submission Deadline', date: '2026-10-15', page: 1, evidence: null },
+      ],
       warnings: [],
     };
 

@@ -6,6 +6,7 @@ import {
   buildDocumentAnalysisPrompt,
   DOCUMENT_ANALYSIS_SYSTEM_INSTRUCTION,
 } from './promptTemplates.js';
+import { logger } from '../../config/logger.js';
 import { GeminiServiceError } from './geminiErrors.js';
 
 export interface AnalyzeDocumentInput {
@@ -60,8 +61,21 @@ export async function analyzeDocumentWithGemini(
 
   const validated = DocumentAnalysisSchema.safeParse(rawJson);
   if (!validated.success) {
+    const issuesSummary = validated.error.issues.slice(0, 10).map((issue) => ({
+      path: issue.path.join('.') || '(root)',
+      code: issue.code,
+      message: issue.message,
+    }));
+
+    logger.warn(
+      { issues: issuesSummary, totalIssues: validated.error.issues.length },
+      'Gemini document analysis response failed Zod schema validation'
+    );
+
+    const first = issuesSummary[0];
+    const detail = first ? ` at "${first.path}": ${first.message}` : '';
     throw new GeminiServiceError(
-      'AI response did not match the expected form schema. Please retry analysis.',
+      `AI response validation failed${detail}. Please retry analysis.`,
       'GEMINI_SCHEMA_MISMATCH',
       502,
       true
