@@ -4,57 +4,61 @@
 
 - Node.js 22+ (tested on Node v24.18.0)
 - npm 10+
+- Desktop Google Chrome (for the Manifest V3 extension)
 - A Supabase project
-- A Google Gemini API key
+- A Google Gemini API key (Free Tier supported via `gemini-3.5-flash-lite`)
 
 ## 2. Environment Variables
 
 ### Backend (`server/.env`)
 
-Copy `.env.example` to `server/.env` and fill in your credentials:
+Copy `.env.example` to `server/.env` and configure:
 
 ```env
 NODE_ENV=development
 PORT=5000
 CLIENT_URL=http://localhost:5173
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 SUPABASE_STORAGE_BUCKET=fixmyform-documents
 MAX_FILE_SIZE_MB=15
+VAULT_ENCRYPTION_KEY=
+EXTENSION_ID=
 ```
+
+- Generate `VAULT_ENCRYPTION_KEY` (64-char hex): `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 
 ### Frontend (`client/.env`)
 
-Create `client/.env` (only public Supabase keys — **never** put `GEMINI_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY` in `client/.env`):
+Copy `client/.env.example` to `client/.env` (publishable keys only — **never** place secret keys in `client/.env`):
 
 ```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
 VITE_API_URL=/api
 ```
 
-## 3. Supabase Database & Storage Setup
+## 3. Supabase Database Migrations
 
-1. Open your Supabase project's **SQL Editor**.
-2. Run the migration script in `supabase/migrations/001_initial_schema.sql`.
-3. This creates:
-   - Tables: `profiles`, `applications`, `documents`, `extracted_fields`, `answers`, `requirements`, `analysis_jobs`, `exports`
-   - Row Level Security (RLS) policies on every table
-   - Auto-profile creation trigger on `auth.users`
-   - Private storage bucket `fixmyform-documents` with user-scoped RLS policies
+Run the following SQL files in order inside your Supabase **SQL Editor**:
 
-## 4. Running Locally
+1. `supabase/migrations/001_initial_schema.sql`
+2. `supabase/migrations/002_grant_table_privileges.sql`
+3. `supabase/migrations/003_remove_urdu_constraints.sql`
+4. `supabase/migrations/004_personal_info_vault.sql`
+5. `supabase/migrations/005_document_vault.sql`
+6. `supabase/migrations/006_extension_pairing_and_autofill.sql`
+
+## 4. Running Locally & Loading the Extension
 
 ```bash
 npm install
 npm run build -w shared
+npm run build -w extension
 npm run dev
 ```
 
-## 5. Production Deployment
-
-- **Frontend (Vercel):** Deploy `client/` with `vercel.json`. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL` (pointing to your deployed backend `/api` URL).
-- **Backend (Render / Railway):** Deploy `server/` using `render.yaml` or `npm run build && npm run start -w server`. Set all backend environment variables (`GEMINI_API_KEY`, `GEMINI_MODEL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CLIENT_URL`).
+Load `extension/dist/` via `chrome://extensions` → **Developer mode** → **Load unpacked**, then pair using a single-use code generated on `/settings`.

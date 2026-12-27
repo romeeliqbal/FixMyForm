@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mock University Admission Form (Plain HTML)</title>
+  </head>
+  <body>
+    <h1>National University Admission Form</h1>
+    <form id="admission-form">
+      <label for="first_name">First Name *</label>
+      <input id="first_name" name="first_name" type="text" required />
+
+      <label for="last_name">Last Name *</label>
+      <input id="last_name" name="last_name" type="text" required />
+
+      <label for="email">Email Address *</label>
+      <input id="email" name="email" type="email" required />
+
+      <label for="dob">Date of Birth *</label>
+      <input id="dob" name="dob" type="date" required />
+
+      <label for="country">Country</label>
+      <select id="country" name="country">
+        <option value="">Select Country</option>
+        <option value="PK">Pakistan</option>
+        <option value="US">United States</option>
+      </select>
+
+      <label for="cv">Upload CV (PDF)</label>
+      <input id="cv" name="cv" type="file" accept=".pdf,application/pdf" />
+
+      <label>
+        <input id="terms" name="terms" type="checkbox" required />
+        I agree to the terms and conditions
+      </label>
+
+      <button id="submit-btn" type="submit">Submit Application</button>
+    </form>
+  </body>
+</html>

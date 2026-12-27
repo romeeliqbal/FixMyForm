@@ -20,7 +20,17 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: 1,
+      retry: (failureCount, error) => {
+        const status =
+          typeof error === 'object' && error !== null && 'status' in error
+            ? Number((error as { status: unknown }).status)
+            : 0;
+        // Do not retry schema/config/auth/validation errors repeatedly
+        if (status === 400 || status === 401 || status === 403 || status === 404 || status === 503) {
+          return false;
+        }
+        return failureCount < 1;
+      },
     },
   },
 });

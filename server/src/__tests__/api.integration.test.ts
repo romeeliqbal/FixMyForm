@@ -27,7 +27,7 @@ describe('API Integration Tests', () => {
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
-  it('maps missing schema table PGRST205 to 503 DATABASE_SCHEMA_NOT_INITIALIZED', () => {
+  it('maps missing schema table PGRST205 to 503 DATABASE_SCHEMA_NOT_INITIALIZED for initial tables', () => {
     const err = mapDatabaseError(
       {
         code: 'PGRST205',
@@ -37,5 +37,26 @@ describe('API Integration Tests', () => {
     );
     expect(err.statusCode).toBe(503);
     expect(err.code).toBe('DATABASE_SCHEMA_NOT_INITIALIZED');
+  });
+
+  it('maps missing FixMyForm 2.0 feature tables to DATABASE_FEATURE_MIGRATION_MISSING with exact table name', () => {
+    for (const tbl of [
+      'public.extension_pairings',
+      'public.education_records',
+      'public.user_documents',
+      'public.autofill_sessions',
+    ]) {
+      const err = mapDatabaseError(
+        {
+          code: 'PGRST205',
+          message: `Could not find the table '${tbl}' in the schema cache`,
+        },
+        'testContext'
+      );
+      expect(err.statusCode).toBe(503);
+      expect(err.code).toBe('DATABASE_FEATURE_MIGRATION_MISSING');
+      expect(err.message).toContain(tbl);
+      expect(err.message).toContain('007_fixmyform_2_complete_schema.sql');
+    }
   });
 });

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mock Portal Login & Controlled Form</title>
+  </head>
+  <body>
+    <h1>Applicant Portal (Controlled + Custom Upload + CAPTCHA)</h1>
+    <form id="portal-form">
+      <label for="portal_password">Account Password</label>
+      <input id="portal_password" name="password" type="password" required />
+
+      <label for="captcha_code">CAPTCHA Verification Code</label>
+      <input id="captcha_code" name="captcha" type="text" placeholder="Enter CAPTCHA" />
+
+      <label for="full_name">Full Legal Name</label>
+      <input id="full_name" name="fullName" type="text" maxlength="60" />
+
+      <div id="custom-upload-widget" role="button" tabindex="0">
+        Custom Drag-and-Drop Upload Widget (Non-native)
+      </div>
+
+      <button type="submit">Apply Now</button>
+    </form>
+  </body>
+</html>

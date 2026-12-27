@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mock Multi-Step Scholarship Form</title>
+  </head>
+  <body>
+    <form id="multi-step-form">
+      <div id="step-1">
+        <h2>Step 1: Personal Details</h2>
+        <label for="s1_name">Full Name</label>
+        <input id="s1_name" name="full_name" type="text" required />
+        <label for="s1_phone">Phone Number</label>
+        <input id="s1_phone" name="phone" type="tel" required />
+        <button id="next-btn" type="button">Next Step</button>
+      </div>
+      <div id="step-2" hidden>
+        <h2>Step 2: Education</h2>
+        <label for="s2_inst">University / Institution</label>
+        <input id="s2_inst" name="institution" type="text" required />
+        <button id="final-submit" type="submit">Submit</button>
+      </div>
+    </form>
+  </body>
+</html>
