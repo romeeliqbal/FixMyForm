@@ -86,21 +86,41 @@ pairBtn.addEventListener('click', async () => {
 
 analyzeBtn.addEventListener('click', async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url) {
-    setFeedback('', 'No active tab.');
+  if (!tab?.id || !tab.url) {
+    setFeedback('', 'No active browser tab found.');
     return;
   }
 
-  const origin = new URL(tab.url).origin;
-  const granted = await chrome.permissions.request({ origins: [`${origin}/*`] });
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(tab.url);
+  } catch {
+    setFeedback('', 'Unsupported browser page.');
+    return;
+  }
+
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    setFeedback(
+      '',
+      `Unsupported browser page (${parsedUrl.protocol}). Open an HTTP or HTTPS application website.`
+    );
+    return;
+  }
+
+  const granted = await chrome.permissions.request({
+    origins: [`${parsedUrl.origin}/*`],
+  });
   if (!granted) {
-    setFeedback('', 'Site permission was declined.');
+    setFeedback('', `Website permission not granted for ${parsedUrl.origin}.`);
     return;
   }
 
   analyzeBtn.disabled = true;
   setFeedback('Analyzing form on current page...', '');
-  const res = await chrome.runtime.sendMessage({ type: 'ANALYZE_ACTIVE_TAB' });
+  const res = await chrome.runtime.sendMessage({
+    type: 'ANALYZE_ACTIVE_TAB',
+    payload: { tabId: tab.id },
+  });
   analyzeBtn.disabled = false;
 
   if (!res?.ok) {

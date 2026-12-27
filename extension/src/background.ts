@@ -129,37 +129,98 @@ async function handleGetStatus() {
   }
 }
 
-async function handleAnalyzeActiveTab() {
+async function handleAnalyzeActiveTab(payload?: { tabId?: number }) {
   const config = await getPairingConfig();
-  if (!config) throw new Error('Extension is not paired.');
-
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !tab.url) throw new Error('No active tab found.');
-
-  const parsedUrl = new URL(tab.url);
-  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-    throw new Error('Only HTTP and HTTPS pages can be analyzed.');
+  if (!config) {
+    throw new Error('Extension is not paired. Pair your extension in Settings first.');
   }
 
-  const [{ result: scan }] = await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: scanActivePage,
-  });
+  let tab: chrome.tabs.Tab | undefined;
+  if (typeof payload?.tabId === 'number') {
+    tab = await chrome.tabs.get(payload.tabId).catch(() => undefined);
+  }
+  if (!tab) {
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  }
+  if (!tab?.id || !tab.url) {
+    throw new Error('No active browser tab found.');
+  }
 
-  if (!scan) throw new Error('Could not read form fields from this page.');
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(tab.url);
+  } catch {
+    throw new Error('Unsupported browser page.');
+  }
 
-  const resp = await fetch(`${config.apiBaseUrl}/autofill/analyze`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.extensionToken}`,
-    },
-    body: JSON.stringify(scan),
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    throw new Error(
+      `Unsupported browser page (${parsedUrl.protocol}). Open an HTTP or HTTPS application website.`
+    );
+  }
+
+  const hasPermission = await chrome.permissions.contains({
+    origins: [`${parsedUrl.origin}/*`],
   });
+  if (!hasPermission) {
+    throw new Error(
+      `Website permission not granted for ${parsedUrl.origin}. Please grant site access when prompted.`
+    );
+  }
+
+  let injectionResults: chrome.scripting.InjectionResult<ReturnType<typeof scanActivePage>>[];
+  try {
+    injectionResults = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: scanActivePage,
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'Unknown injection error';
+    throw new Error(`Content script injection failed: ${reason}`);
+  }
+
+  const firstResult = injectionResults?.[0];
+  if (!firstResult) {
+    throw new Error('Content script did not respond.');
+  }
+
+  const scan = firstResult.result;
+  if (!scan) {
+    throw new Error('Content script did not return a scan result.');
+  }
+
+  if (scan.fields.length === 0) {
+    throw new Error(
+      'No supported form fields detected on this page. If the form is inside a login gate or cross-origin frame, log in first and retry.'
+    );
+  }
+
+  let resp: Response;
+  try {
+    resp = await fetch(`${config.apiBaseUrl}/autofill/analyze`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${config.extensionToken}`,
+      },
+      body: JSON.stringify(scan),
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Network error';
+    throw new Error(`Backend request failed: ${msg}`);
+  }
+
+  if (resp.status === 401) {
+    await savePairingConfig(null);
+    await clearSessionState();
+    throw new Error('Authentication expired or revoked. Please pair your extension again.');
+  }
 
   const data = await resp.json().catch(() => null);
   if (!resp.ok) {
-    throw new Error(data?.error?.message ?? 'Failed to analyze page.');
+    throw new Error(
+      `Backend request failed (${resp.status}): ${data?.error?.message ?? 'Analysis error'}`
+    );
   }
 
   await setSessionState({
@@ -287,7 +348,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       } else if (message?.type === 'UNPAIR') {
         sendResponse({ ok: true, data: await handleUnpair() });
       } else if (message?.type === 'ANALYZE_ACTIVE_TAB') {
-        sendResponse({ ok: true, data: await handleAnalyzeActiveTab() });
+        sendResponse({ ok: true, data: await handleAnalyzeActiveTab(message.payload) });
       } else if (message?.type === 'EXECUTE_FILL') {
         sendResponse({ ok: true, data: await handleExecuteApprovedFill(message.payload) });
       } else if (message?.type === 'PAUSE_FILL') {

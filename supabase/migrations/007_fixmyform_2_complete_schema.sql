@@ -418,13 +418,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
 TO authenticated;
 GRANT SELECT, INSERT ON TABLE public.activity_logs TO authenticated;
 
--- Prevent authenticated clients from reading or directly setting code_hash / token_hash
+-- Prevent authenticated clients from reading hashes or directly inserting/modifying pairings
 REVOKE ALL ON TABLE public.extension_pairings FROM authenticated;
 GRANT SELECT (id, user_id, code_expires_at, token_expires_at, extension_label, revoked_at, last_used_at, created_at)
-  ON TABLE public.extension_pairings TO authenticated;
-GRANT INSERT (user_id, code_hash, code_expires_at, extension_label)
-  ON TABLE public.extension_pairings TO authenticated;
-GRANT UPDATE (revoked_at)
   ON TABLE public.extension_pairings TO authenticated;
 
 GRANT ALL PRIVILEGES ON TABLE

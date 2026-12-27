@@ -43,7 +43,7 @@ export async function createPairingCode(
     const codeHash = hashExtensionSecret(normalized);
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
-    const supabase = getSupabaseUserClient(req.accessToken!);
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('extension_pairings')
       .insert({
@@ -167,7 +167,7 @@ export async function revokePairing(
 ): Promise<void> {
   try {
     const id = String(req.params.id);
-    const supabase = getSupabaseUserClient(req.accessToken!);
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('extension_pairings')
       .update({ revoked_at: new Date().toISOString() })
