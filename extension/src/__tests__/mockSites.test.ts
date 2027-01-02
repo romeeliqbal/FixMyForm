@@ -56,25 +56,28 @@ describe('Phase 9: Mock Application Sites (Scanner + Filler + Safety)', () => {
     expect(submitSpy).not.toHaveBeenCalled();
   });
 
-  it('scans controlled-and-auth.html and keeps password + custom upload widget manual', async () => {
+  it('skips password fields during scanning so credentials are never read', () => {
     document.body.innerHTML = loadFixture('controlled-and-auth.html');
     const scan = scanActivePage();
 
-    const pwd = scan.fields.find((f) => f.inputType === 'password')!;
-    const res = await applyFillInstruction(
-      {
-        fieldId: pwd.fieldId,
-        fieldType: 'password',
-        value: 'secret123',
-        documentDownloadUrl: null,
-        documentFilename: null,
-        documentMimeType: null,
-        documentSize: null,
-      },
-      true
-    );
-    expect(res.status).toBe('manual');
-    expect((document.getElementById('portal_password') as HTMLInputElement).value).toBe('');
+    expect(scan.fields.some((f) => f.inputType === 'password')).toBe(false);
+    expect(scan.fields.some((f) => f.name === 'fullName')).toBe(true);
+  });
+
+  it('executes scanActivePage cleanly in an isolated serialized function scope (no external closures)', () => {
+    document.body.innerHTML = `
+      <div>
+        <label for="dyn_email">Email</label>
+        <input id="dyn_email" name="email" type="email" required />
+      </div>
+    `;
+
+    // Simulate chrome.scripting.executeScript({ func: scanActivePage }) serialization
+    const serializedFn = new Function(`return (${scanActivePage.toString()})();`);
+    const scan = serializedFn();
+    expect(scan.fields).toHaveLength(1);
+    expect(scan.fields[0].label).toBe('Email');
+    expect(scan.fields[0].inputType).toBe('email');
   });
 
   it('scans multi-step.html and iframe-host.html cleanly', () => {
